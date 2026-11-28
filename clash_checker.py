@@ -9,6 +9,37 @@ class TimetableError(Exception):
     """A problem with the timetable file that a person can fix."""
 
 
+def clean(value):
+    """Return the text without extra spaces. A missing cell becomes an empty string."""
+    return (value or "").strip()
+
+
+def to_datetime(date, time):
+    """Turn '2026-12-07' and '09:00' into a datetime object we can compare."""
+    return datetime.strptime(f"{date} {time}", "%Y-%m-%d %H:%M")
+
+
+def check_exam(exam, row_number):
+    """Raise a TimetableError if one exam row has a problem a person can fix."""
+    if not exam["code"]:
+        raise TimetableError(f"Row {row_number}: the exam code is empty.")
+    if not exam["students"]:
+        raise TimetableError(f"Row {row_number} ({exam['code']}): no students are listed.")
+    try:
+        start = to_datetime(exam["date"], exam["start"])
+        end = to_datetime(exam["date"], exam["end"])
+    except ValueError:
+        raise TimetableError(
+            f"Row {row_number} ({exam['code']}): the date or time is not in the right format. "
+            f"Use YYYY-MM-DD for the date and HH:MM for the time, for example 2026-12-07 and 09:00. "
+            f"Found date '{exam['date']}', start '{exam['start']}', end '{exam['end']}'."
+        )
+    if end <= start:
+        raise TimetableError(
+            f"Row {row_number} ({exam['code']}): the end time must be after the start time."
+        )
+
+
 def read_exams(file):
     """Read exams from an open CSV file and return a list of exam dictionaries."""
     reader = csv.DictReader(file)
@@ -27,15 +58,17 @@ def read_exams(file):
         )
 
     exams = []
-    for row in reader:
-        students = [s.strip() for s in row["students"].split(";") if s.strip()]
-        exams.append({
-            "code": row["code"].strip(),
-            "date": row["date"].strip(),
-            "start": row["start"].strip(),
-            "end": row["end"].strip(),
+    for row_number, row in enumerate(reader, start=2):
+        students = [s.strip() for s in clean(row["students"]).split(";") if s.strip()]
+        exam = {
+            "code": clean(row["code"]),
+            "date": clean(row["date"]),
+            "start": clean(row["start"]),
+            "end": clean(row["end"]),
             "students": students,
-        })
+        }
+        check_exam(exam, row_number)
+        exams.append(exam)
 
     if not exams:
         raise TimetableError("The file has no exams. Add at least one exam row under the header.")
@@ -46,11 +79,6 @@ def load_exams(path):
     """Open a CSV file by its path and read the exams from it."""
     with open(path, newline="", encoding="utf-8-sig") as file:
         return read_exams(file)
-
-
-def to_datetime(date, time):
-    """Turn '2026-12-07' and '09:00' into a datetime object we can compare."""
-    return datetime.strptime(f"{date} {time}", "%Y-%m-%d %H:%M")
 
 
 def exams_overlap(exam_a, exam_b):
