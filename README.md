@@ -15,7 +15,15 @@ When two exams are at overlapping times and the same student sits both, that stu
 
 Back-to-back exams are **not** clashes. If one exam ends at 12:30 and the next starts at 12:30, nothing overlaps.
 
-## Made-up data only
+## Screenshots
+
+Clashes found, each explained in plain words:
+
+![Clashes found](screenshots/clashes.png)
+
+A bad file gives a friendly message instead of a crash:
+
+![Friendly error message](screenshots/friendly-error.png)## Made-up data only
 
 All data in this project is made up. There are no real student records.
 
