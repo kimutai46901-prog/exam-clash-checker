@@ -40,18 +40,45 @@ def exams_overlap(exam_a, exam_b):
 
 
 def find_clashes(exams):
-    """Return a list of clashes. Each clash = two exams + the students in both."""
+    """Return a list of clashes, with the details needed to explain each one."""
     clashes = []
     for exam_a, exam_b in combinations(exams, 2):
         if exams_overlap(exam_a, exam_b):
             shared = set(exam_a["students"]) & set(exam_b["students"])
             if shared:
+                start_a = to_datetime(exam_a["date"], exam_a["start"])
+                end_a = to_datetime(exam_a["date"], exam_a["end"])
+                start_b = to_datetime(exam_b["date"], exam_b["start"])
+                end_b = to_datetime(exam_b["date"], exam_b["end"])
+                overlap_start = max(start_a, start_b)
+                overlap_end = min(end_a, end_b)
                 clashes.append({
                     "exam_a": exam_a["code"],
                     "exam_b": exam_b["code"],
                     "students": sorted(shared),
+                    "date": exam_a["date"],
+                    "times_a": f"{exam_a['start']}-{exam_a['end']}",
+                    "times_b": f"{exam_b['start']}-{exam_b['end']}",
+                    "overlap_start": overlap_start.strftime("%H:%M"),
+                    "overlap_end": overlap_end.strftime("%H:%M"),
+                    "overlap_minutes": int((overlap_end - overlap_start).total_seconds() // 60),
                 })
     return clashes
+
+
+def explain_clash(clash):
+    """Turn one clash into a plain sentence a student or staff member can read."""
+    count = len(clash["students"])
+    if count == 1:
+        who = f"1 student sits both exams: {clash['students'][0]}."
+    else:
+        who = f"{count} students sit both exams: {', '.join(clash['students'])}."
+    return (
+        f"On {clash['date']}, {clash['exam_a']} ({clash['times_a']}) and "
+        f"{clash['exam_b']} ({clash['times_b']}) overlap from "
+        f"{clash['overlap_start']} to {clash['overlap_end']} "
+        f"({clash['overlap_minutes']} minutes). {who}"
+    )
 
 
 if __name__ == "__main__":
@@ -60,4 +87,4 @@ if __name__ == "__main__":
     if not clashes:
         print("No clashes found.")
     for c in clashes:
-        print(f"CLASH: {c['exam_a']} and {c['exam_b']} -> students {', '.join(c['students'])}")
+        print(f"CLASH: {explain_clash(c)}")
