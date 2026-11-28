@@ -1,6 +1,6 @@
 import io
 import streamlit as st
-from clash_checker import read_exams, find_clashes
+from clash_checker import read_exams, find_clashes, explain_clash
 
 st.title("Exam Timetable Clash Checker")
 
@@ -21,4 +21,4 @@ else:
     else:
         st.error(f"{len(clashes)} clash(es) found.")
         for c in clashes:
-            st.write(f"{c['exam_a']} and {c['exam_b']} -> students: {', '.join(c['students'])}")
+            st.warning(explain_clash(c))
