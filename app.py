@@ -1,6 +1,6 @@
 import io
 import streamlit as st
-from clash_checker import read_exams, find_clashes, explain_clash
+from clash_checker import read_exams, find_clashes, explain_clash, TimetableError
 
 st.title("Exam Timetable Clash Checker")
 
@@ -11,7 +11,12 @@ if uploaded is None:
             "Separate students with ; (semicolon).")
 else:
     text = uploaded.getvalue().decode("utf-8-sig")
-    exams = read_exams(io.StringIO(text, newline=""))
+    try:
+        exams = read_exams(io.StringIO(text, newline=""))
+    except TimetableError as error:
+        st.error(f"Problem with your file: {error}")
+        st.stop()
+
     clashes = find_clashes(exams)
 
     st.write(f"Exams loaded: {len(exams)}")

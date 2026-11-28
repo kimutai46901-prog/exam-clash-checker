@@ -2,11 +2,31 @@ import csv
 from datetime import datetime
 from itertools import combinations
 
+REQUIRED_COLUMNS = ["code", "date", "start", "end", "students"]
+
+
+class TimetableError(Exception):
+    """A problem with the timetable file that a person can fix."""
+
 
 def read_exams(file):
     """Read exams from an open CSV file and return a list of exam dictionaries."""
-    exams = []
     reader = csv.DictReader(file)
+
+    if reader.fieldnames is None:
+        raise TimetableError(
+            "The file is empty. Upload a CSV file with a header row and at least one exam."
+        )
+
+    reader.fieldnames = [name.strip() for name in reader.fieldnames]
+    missing = [name for name in REQUIRED_COLUMNS if name not in reader.fieldnames]
+    if missing:
+        raise TimetableError(
+            f"Missing column(s): {', '.join(missing)}. "
+            f"The first row must be: {','.join(REQUIRED_COLUMNS)}"
+        )
+
+    exams = []
     for row in reader:
         students = [s.strip() for s in row["students"].split(";") if s.strip()]
         exams.append({
@@ -16,6 +36,9 @@ def read_exams(file):
             "end": row["end"].strip(),
             "students": students,
         })
+
+    if not exams:
+        raise TimetableError("The file has no exams. Add at least one exam row under the header.")
     return exams
 
 
@@ -82,7 +105,11 @@ def explain_clash(clash):
 
 
 if __name__ == "__main__":
-    exams = load_exams("exams.csv")
+    try:
+        exams = load_exams("exams.csv")
+    except TimetableError as error:
+        print(f"Problem with the timetable file: {error}")
+        raise SystemExit(1)
     clashes = find_clashes(exams)
     if not clashes:
         print("No clashes found.")
