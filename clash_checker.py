@@ -3,21 +3,26 @@ from datetime import datetime
 from itertools import combinations
 
 
-def load_exams(path):
-    """Read exams from a CSV file and return a list of exam dictionaries."""
+def read_exams(file):
+    """Read exams from an open CSV file and return a list of exam dictionaries."""
     exams = []
-    with open(path, newline="", encoding="utf-8-sig") as file:
-        reader = csv.DictReader(file)
-        for row in reader:
-            students = [s.strip() for s in row["students"].split(";") if s.strip()]
-            exams.append({
-                "code": row["code"].strip(),
-                "date": row["date"].strip(),
-                "start": row["start"].strip(),
-                "end": row["end"].strip(),
-                "students": students,
-            })
+    reader = csv.DictReader(file)
+    for row in reader:
+        students = [s.strip() for s in row["students"].split(";") if s.strip()]
+        exams.append({
+            "code": row["code"].strip(),
+            "date": row["date"].strip(),
+            "start": row["start"].strip(),
+            "end": row["end"].strip(),
+            "students": students,
+        })
     return exams
+
+
+def load_exams(path):
+    """Open a CSV file by its path and read the exams from it."""
+    with open(path, newline="", encoding="utf-8-sig") as file:
+        return read_exams(file)
 
 
 def to_datetime(date, time):
